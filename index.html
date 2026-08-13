@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ramalan Bewok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Space+Mono&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes glow { 0%,100%{opacity:.5} 50%{opacity:1} }
+  @keyframes pulseBig { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:translateY(0)} }
+  .rune { animation: spin 50s linear infinite; }
+  .cardFront { animation: float 4s ease-in-out infinite; }
+  .shuffleCard { animation: pulseBig 0.6s ease-in-out infinite; }
+  .btn { transition: transform 0.1s; }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+const DECK = [
+  { name: "Sang Bego", meaning: "Lagi berani ambil langkah tanpa peta lengkap. Bukan bego beneran — cuma belum semua kelihatan, dan itu nggak apa-apa." },
+  { name: "Tukang Sulap", meaning: "Semua bahan buat berhasil udah di tangan lu. Yang kurang cuma keputusan buat mulai, bukan alatnya." },
+  { name: "Emak Bijak", meaning: "Ini fase diam dan amati, bukan fase gerak. Ada info yang belum waktunya lu tahu — sabar dulu." },
+  { name: "Bos Kebon", meaning: "Segala yang lu rawat lagi tumbuh subur. Jangan berhenti nyiram cuma karena belum keliatan buahnya." },
+  { name: "Pak RT", meaning: "Saatnya lu yang pegang kendali sendiri. Berhenti nunggu orang lain kasih lampu hijau." },
+  { name: "Guru Ngaji Galau", meaning: "Ada aturan lama yang bikin lu muter-muter sendiri. Boleh dilanggar, asal lu siap tanggung jawabnya." },
+  { name: "Sepasang Kepo", meaning: "Ada pilihan yang nyerempet perasaan. Pakai kepala dulu, baru hati — bukan sebaliknya." },
+  { name: "Sopir Angkot", meaning: "Momentum lagi berpihak ke lu. Tancap sekarang, jangan direm cuma karena takut sendiri." },
+  { name: "Jagoan Sabar", meaning: "Bukan yang paling keras yang menang di sini, tapi yang paling tahan banting sampai akhir." },
+  { name: "Pertapa Ngambek", meaning: "Butuh jeda dulu. Jauh-jauh dari keramaian dan drama sebentar, biar kepala lu jernih lagi." },
+  { name: "Roda Nasib", meaning: "Semua emang muter, dan giliran lu sebentar lagi datang. Posisi sekarang bukan posisi final." },
+  { name: "Timbangan Warung", meaning: "Apa yang lu tabur, itu yang bakal lu panen. Cepat atau lambat, akun ini selalu balance." },
+  { name: "Gantung Kesian", meaning: "Kadang harus rela nunggu dan ngalah dulu, buat hasil yang jauh lebih besar belakangan." },
+  { name: "Malaikat Maut Estetik", meaning: "Sesuatu emang harus berakhir biar ada ruang buat yang baru. Lepasin, jangan diseret-seret." },
+  { name: "Tukang Ramu Jamu", meaning: "Cari titik tengah. Jangan ambil keputusan pas lagi ekstrem — baik pas seneng banget atau lagi down banget." },
+  { name: "Preman Pasar", meaning: "Ada kebiasaan atau hubungan yang sebenarnya nggak sehat, dan lu tahu itu, tapi milih bertahan." },
+  { name: "Petir Nyambar Genteng", meaning: "Sesuatu bakal runtuh dulu sebelum bisa dibangun ulang lebih kokoh. Sakit di depan, tapi perlu." },
+  { name: "Bintang di Langit Garut", meaning: "Harapan itu masih nyala meski redup. Capek boleh, tapi jangan cabut colokannya sekarang." },
+  { name: "Bulan Bikin Baper", meaning: "Banyak hal belum jelas bentuknya. Jangan ambil keputusan besar selagi masih gelap begini." },
+  { name: "Mentari Pagi", meaning: "Fase terang lagi menuju ke lu. Nikmatin aja, nggak semua hal harus dicurigai." },
+  { name: "Sangkakala RT", meaning: "Ada panggilan buat bangun dari fase lama. Lu udah dikasih sinyalnya berkali-kali." },
+  { name: "Dunia Receh", meaning: "Satu babak resmi kelar. Boleh bangga sebentar — habis itu, babak baru udah nunggu." },
+];
+
+const CATEGORIES = [
+  { id: "cuan", label: "CUAN", icon: "💰", labels: ["POSISI DUIT", "BOCORAN SEBAB", "ARAH ANGIN"], intro: "Isi dompet lu lagi diintip semesta." },
+  { id: "cinta", label: "ASMARA", icon: "🌙", labels: ["RASA SEKARANG", "AKAR MASALAH", "UJUNGNYA"], intro: "Baper detector diaktifkan." },
+  { id: "karir", label: "KARIR", icon: "⚡", labels: ["SITUASI KERJA", "BATU SANDUNGAN", "PELUANG"], intro: "Bos lu nggak bakal suka ini, tapi lu perlu denger." },
+  { id: "bebas", label: "BEBAS", icon: "🔮", labels: ["HARI INI", "SEBAB", "AKIBAT"], intro: "Nggak spesifik, jadi semesta ngasih apa aja yang nyangkut." },
+];
+
+function draw3() {
+  const pool = [...DECK];
+  const out = [];
+  for (let i = 0; i < 3; i++) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  return out;
+}
+
+const STORE_KEY = "ramalan-bewok-wallet";
+
+function RamalanBewok() {
+  const [screen, setScreen] = useState("home");
+  const [category, setCategory] = useState(null);
+  const [cards, setCards] = useState([]);
+  const [revealed, setRevealed] = useState([false, false, false]);
+  const [coins, setCoins] = useState(10);
+  const [streak, setStreak] = useState(1);
+  const [watchingAd, setWatchingAd] = useState(false);
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved) {
+        setCoins(saved.coins ?? 10);
+        setStreak(saved.streak ?? 1);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ coins, streak }));
+  }, [coins, streak]);
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 1800);
+  };
+
+  const pilihKategori = (cat) => {
+    setCategory(cat);
+    setScreen("shuffle");
+    setRevealed([false, false, false]);
+    setTimeout(() => {
+      setCards(draw3());
+      setScreen("result");
+    }, 900);
+  };
+
+  const bukaKartu = (i) => {
+    if (revealed[i]) return;
+    if (i === 0) {
+      setRevealed((r) => r.map((v, idx) => (idx === 0 ? true : v)));
+      return;
+    }
+    if (coins < 5) {
+      flash("Koin kurang. Nonton iklan dulu, Neng.");
+      return;
+    }
+    setCoins((c) => c - 5);
+    setRevealed((r) => r.map((v, idx) => (idx === i ? true : v)));
+    flash("-5 koin, kartu kebuka.");
+  };
+
+  const tontonIklan = () => {
+    setWatchingAd(true);
+    setTimeout(() => {
+      setWatchingAd(false);
+      setCoins((c) => c + 15);
+      flash("+15 koin dari iklan. Lumayan buat jajan seblak.");
+    }, 2200);
+  };
+
+  const bagikan = async () => {
+    const opened = cards.filter((_, i) => revealed[i]);
+    const text = `Ramalan Bewok hari ini: ${opened.map((c) => c.name).join(" · ")} 🔮`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, title: "Ramalan Bewok" });
+      } else {
+        flash("Browser lu belum support share.");
+      }
+    } catch {}
+  };
+
+  const ulang = () => {
+    setScreen("home");
+    setCategory(null);
+    setCards([]);
+  };
+
+  return (
+    <div style={styles.page}>
+      <BackgroundRune />
+      {toast && <div style={styles.toast}>{toast}</div>}
+      <div style={styles.hud}>
+        <div style={styles.hudPill}>🔥 {streak} hari</div>
+        <div style={styles.hudPill}>🪙 {coins}</div>
+      </div>
+
+      {screen === "home" && (
+        <div style={styles.screenWrap}>
+          <div style={styles.eyebrow}>WARUNG RAMAL · MANG UDEL & NENG BEWOK</div>
+          <h1 style={styles.title}>RAMALAN BEWOK</h1>
+          <p style={styles.sub}>Pilih apa yang mau dibongkar semesta hari ini.</p>
+          <div style={styles.catGrid}>
+            {CATEGORIES.map((cat) => (
+              <button key={cat.id} className="btn" style={styles.catCard} onClick={() => pilihKategori(cat)}>
+                <span style={{ fontSize: 26 }}>{cat.icon}</span>
+                <span style={styles.catLabel}>{cat.label}</span>
+              </button>
+            ))}
+          </div>
+          <button className="btn" style={styles.adBtn} onClick={tontonIklan} disabled={watchingAd}>
+            {watchingAd ? "IKLAN LAGI MUTER..." : "TONTON IKLAN · +15 KOIN"}
+          </button>
+        </div>
+      )}
+
+      {screen === "shuffle" && (
+        <div style={styles.screenWrap}>
+          <div className="shuffleCard" style={styles.shuffleCard}>🔮</div>
+          <p style={styles.shuffleText}>Ngocok kartu {category && category.label.toLowerCase()}...</p>
+        </div>
+      )}
+
+      {screen === "result" && category && (
+        <div style={styles.screenWrap}>
+          <div style={styles.eyebrow}>{category.icon} {category.label}</div>
+          <p style={styles.resultIntro}>{category.intro}</p>
+          <div style={styles.spread}>
+            {cards.map((c, i) => {
+              const isRevealed = revealed[i];
+              const locked = i > 0 && !isRevealed;
+              return (
+                <div key={i} style={styles.slot}>
+                  <div style={styles.slotLabel}>{category.labels[i]}</div>
+                  <div
+                    className="cardFront"
+                    onClick={() => bukaKartu(i)}
+                    style={{
+                      ...styles.card,
+                      cursor: "pointer",
+                      animationDelay: `${i * 0.35}s`,
+                      background: isRevealed
+                        ? "linear-gradient(160deg,#2a1f3d,#1a1225)"
+                        : "linear-gradient(160deg,#3d2b56,#241a35)",
+                    }}
+                  >
+                    {!isRevealed ? (
+                      <div style={styles.cardBackInner}>
+                        <div style={styles.cardBackRing} />
+                        <span style={{ fontSize: 26 }}>{locked ? "🔒" : "✨"}</span>
+                        <span style={styles.tapHint}>{locked ? "5 KOIN" : "TAP"}</span>
+                      </div>
+                    ) : (
+                      <div style={styles.cardFrontInner}>
+                        <div style={styles.cardName}>{c.name}</div>
+                        <div style={styles.cardMeaning}>{c.meaning}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={styles.actionRow}>
+            <button className="btn" style={styles.ghostBtn} onClick={bagikan}>BAGIKAN</button>
+            <button className="btn" style={styles.ghostBtn} onClick={ulang}>KOCOK LAGI</button>
+          </div>
+          {revealed.some((r) => !r) && (
+            <button className="btn" style={styles.adBtnSmall} onClick={tontonIklan} disabled={watchingAd}>
+              {watchingAd ? "IKLAN LAGI MUTER..." : "KURANG KOIN? NONTON IKLAN +15"}
+            </button>
+          )}
+        </div>
+      )}
+
+      <footer style={styles.footer}>
+        Bukan nasihat finansial, medis, atau asmara. Sekadar cermin buat mikir ulang, bukan pengganti keputusan lu.
+      </footer>
+    </div>
+  );
+}
+
+function BackgroundRune() {
+  return (
+    <div style={styles.runeWrap}>
+      <svg className="rune" width="360" height="360" viewBox="0 0 360 360" style={{ opacity: 0.5 }}>
+        <circle cx="180" cy="180" r="170" fill="none" stroke="#c9a227" strokeOpacity="0.15" strokeWidth="1" />
+        <circle cx="180" cy="180" r="130" fill="none" stroke="#c9a227" strokeOpacity="0.1" strokeWidth="1" />
+        {[...Array(12)].map((_, i) => {
+          const a = (i / 12) * Math.PI * 2;
+          return (
+            <line key={i} x1={180 + 130 * Math.cos(a)} y1={180 + 130 * Math.sin(a)}
+              x2={180 + 170 * Math.cos(a)} y2={180 + 170 * Math.sin(a)}
+              stroke="#c9a227" strokeOpacity="0.15" />
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+const styles = {
+  page: { minHeight: "100vh", width: "100%", background: "radial-gradient(ellipse at top, #241a35 0%, #150f21 55%, #0e0916 100%)", color: "#f0e6d2", fontFamily: "'Cormorant Garamond', serif", padding: "70px 20px 60px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center" },
+  runeWrap: { position: "absolute", top: "-50px", left: "50%", transform: "translateX(-50%)", zIndex: 0, pointerEvents: "none" },
+  hud: { position: "absolute", top: 16, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 10, zIndex: 2 },
+  hudPill: { background: "rgba(61,43,86,0.5)", border: "1px solid rgba(201,162,39,0.3)", borderRadius: 999, padding: "5px 14px", fontFamily: "'Space Mono', monospace", fontSize: 12 },
+  toast: { position: "absolute", top: 56, zIndex: 3, background: "#c9a227", color: "#1a1225", padding: "6px 16px", borderRadius: 999, fontFamily: "'Space Mono', monospace", fontSize: 11.5, fontWeight: 700, animation: "fadeIn 0.2s ease" },
+  screenWrap: { zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", width: "100%", maxWidth: 440, animation: "fadeIn 0.4s ease" },
+  eyebrow: { fontFamily: "'Space Mono', monospace", fontSize: 11, letterSpacing: "0.2em", color: "#c9a227", marginBottom: 10, textAlign: "center" },
+  title: { fontFamily: "'Cinzel Decorative', serif", fontSize: "clamp(28px, 8vw, 42px)", margin: 0, textAlign: "center", textShadow: "0 0 24px rgba(201,162,39,0.35)", letterSpacing: "0.03em" },
+  sub: { fontSize: 17, color: "#c9bfe0", marginTop: 10, fontStyle: "italic", textAlign: "center", marginBottom: 26 },
+  catGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%", marginBottom: 22 },
+  catCard: { background: "rgba(61,43,86,0.35)", border: "1px solid rgba(201,162,39,0.3)", borderRadius: 16, padding: "20px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, cursor: "pointer", color: "#f0e6d2" },
+  catLabel: { fontFamily: "'Space Mono', monospace", fontSize: 12, letterSpacing: "0.1em" },
+  adBtn: { background: "transparent", border: "1px dashed rgba(201,162,39,0.4)", color: "#c9a227", padding: "10px 20px", borderRadius: 999, fontFamily: "'Space Mono', monospace", fontSize: 11.5, letterSpacing: "0.05em", cursor: "pointer" },
+  adBtnSmall: { marginTop: 16, background: "transparent", border: "1px dashed rgba(201,162,39,0.4)", color: "#c9a227", padding: "8px 16px", borderRadius: 999, fontFamily: "'Space Mono', monospace", fontSize: 10.5, cursor: "pointer" },
+  shuffleCard: { fontSize: 60, marginTop: 60 },
+  shuffleText: { fontSize: 16, color: "#c9bfe0", fontStyle: "italic", marginTop: 14 },
+  resultIntro: { fontSize: 15, color: "#c9bfe0", fontStyle: "italic", textAlign: "center", marginBottom: 20 },
+  spread: { display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", marginBottom: 20, width: "100%" },
+  slot: { display: "flex", flexDirection: "column", alignItems: "center", width: 128 },
+  slotLabel: { fontFamily: "'Space Mono', monospace", fontSize: 9.5, letterSpacing: "0.12em", color: "#8b7bab", marginBottom: 8, textAlign: "center" },
+  card: { width: 128, height: 186, borderRadius: 14, border: "1px solid rgba(201,162,39,0.4)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 10px 30px rgba(0,0,0,0.5)", padding: 12 },
+  cardBackInner: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8, position: "relative" },
+  cardBackRing: { position: "absolute", width: 56, height: 56, borderRadius: "50%", border: "1px solid rgba(201,162,39,0.5)", top: -14, left: "50%", transform: "translateX(-50%)", animation: "glow 2.5s ease-in-out infinite" },
+  tapHint: { fontFamily: "'Space Mono', monospace", fontSize: 9, letterSpacing: "0.12em", color: "#8b7bab" },
+  cardFrontInner: { textAlign: "center" },
+  cardName: { fontFamily: "'Cinzel Decorative', serif", fontSize: 13.5, color: "#c9a227", marginBottom: 8, lineHeight: 1.3 },
+  cardMeaning: { fontSize: 12.5, lineHeight: 1.4, color: "#e8dfc9" },
+  actionRow: { display: "flex", gap: 10 },
+  ghostBtn: { background: "transparent", color: "#c9a227", border: "1px solid rgba(201,162,39,0.5)", padding: "9px 18px", borderRadius: 999, fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 11, letterSpacing: "0.05em", cursor: "pointer" },
+  footer: { zIndex: 1, marginTop: 40, fontSize: 11.5, color: "#6b5c85", textAlign: "center", maxWidth: 340, fontStyle: "italic" },
+};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<RamalanBewok />);
+</script>
+</body>
+</html>
